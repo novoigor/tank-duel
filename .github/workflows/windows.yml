@@ -1,0 +1,31 @@
+name: Build and verify Windows x64
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc
+      - name: Compile
+        shell: msys2 {0}
+        run: |
+          mkdir -p build
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -static -mwindows src/main.cpp src/render.cpp src/game.cpp -lopengl32 -lgdi32 -o build/TankDuel.exe
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -static tests/game_test.cpp src/game.cpp -o build/game_test.exe
+      - name: Verify the simulation
+        shell: msys2 {0}
+        run: ./build/game_test.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TankDuel-Windows-x64
+          path: build/TankDuel.exe
+          if-no-files-found: error
